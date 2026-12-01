@@ -1,0 +1,65 @@
+[
+ {
+  "id": "dog1",
+  "name": "柴犬（側身）",
+  "file": "dog1.png",
+  "frames": 6,
+  "fw": 293,
+  "fh": 360,
+  "dur": 0.18
+ },
+ {
+  "id": "dog2",
+  "name": "大麥町",
+  "file": "dog2.png",
+  "frames": 9,
+  "fw": 266,
+  "fh": 360,
+  "dur": 0.18
+ },
+ {
+  "id": "dog3",
+  "name": "笑笑柴犬",
+  "file": "dog3.png",
+  "frames": 9,
+  "fw": 284,
+  "fh": 360,
+  "dur": 0.18
+ },
+ {
+  "id": "dog4",
+  "name": "邊境牧羊犬",
+  "file": "dog4.png",
+  "frames": 9,
+  "fw": 287,
+  "fh": 360,
+  "dur": 0.18
+ },
+ {
+  "id": "dog5",
+  "name": "黃金獵犬",
+  "file": "dog5.png",
+  "frames": 9,
+  "fw": 301,
+  "fh": 360,
+  "dur": 0.18
+ },
+ {
+  "id": "dog6",
+  "name": "花花小狗",
+  "file": "dog6.png",
+  "frames": 12,
+  "fw": 266,
+  "fh": 332,
+  "dur": 0.18
+ },
+ {
+  "id": "dog7",
+  "name": "花花小狗（全身）",
+  "file": "dog7.png",
+  "frames": 6,
+  "fw": 236,
+  "fh": 360,
+  "dur": 0.14
+ }
+]

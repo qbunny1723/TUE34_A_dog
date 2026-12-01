@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>汪汪出牌 3D</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script type="importmap">{"imports": {"three": "{{ url_for('static', filename='vendor/three.module.min.js') }}"}}</script>
+</head>
+<body>
+<div id="app">
+  <section id="stage" aria-label="3D 遊戲桌面">
+    <div id="hud" role="status" aria-live="polite">
+      <div class="brand">🐾 汪汪出牌</div>
+      <div id="turnbox"><span id="turnname">—</span><small id="phase">準備開局</small></div>
+      <div id="colorbox" title="目前有效顏色"><span id="colorchip"></span><span id="colortxt">—</span></div>
+      <div id="dirbox" title="出牌方向"><span id="dirtxt">順時針 ↻</span></div>
+      <div id="deckbox">牌堆 <b id="deckn">—</b></div>
+    </div>
+    <div id="camctl" aria-label="鏡頭">
+      <button data-view="play" class="on" title="預設斜俯視（V 切換）">預設</button>
+      <button data-view="top" title="俯視">俯視</button>
+      <button data-view="full" title="全景">全景</button>
+      <label title="事件發生時自動特寫"><input type="checkbox" id="autocam" checked> 自動運鏡</label>
+    </div>
+    <div id="introhint" hidden>點一下或按任意鍵跳過開場</div>
+    <div id="toast" role="alert" hidden></div>
+    <!-- 桌面中央操作區：位置由 3D 場景每格更新 -->
+    <div id="tablectl" aria-label="桌面操作">
+      <div id="hint" aria-live="polite">—</div>
+      <div id="colorpick" hidden aria-label="指定顏色">
+        <button data-c="紅" class="c-red" title="1">♥ 紅</button>
+        <button data-c="黃" class="c-yellow" title="2">★ 黃</button>
+        <button data-c="藍" class="c-blue" title="3">💧 藍</button>
+        <button data-c="綠" class="c-green" title="4">🍃 綠</button>
+        <button id="cancelpick" class="sec">取消</button>
+      </div>
+      <div class="tbtns">
+        <button id="drawbtn" hidden>🐾 抽一張 <kbd>D</kbd></button>
+        <button id="playbtn" hidden>打出剛抽到的牌 <kbd>Enter</kbd></button>
+        <button id="keepbtn" hidden>留著，結束回合</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div id="seats" aria-label="玩家"></div>
+    <div id="barkpanel" aria-label="喊汪與抓包">
+      <div id="barkinfo">剩一張時要按「汪！」</div>
+      <div class="barkbtns">
+        <button id="barkbtn" class="big" disabled title="W">汪！</button>
+        <button id="catchbtn" class="big catch" disabled title="C">抓包！</button>
+      </div>
+    </div>
+    <div class="tools">
+      <label>動畫速度 <select id="speed"><option value="0.6">慢</option><option value="1" selected>標準</option><option value="1.8">快</option></select></label>
+      <button id="skipbtn" title="空白鍵">跳過動畫</button>
+      <button id="sndbtn" title="音效開關（M）" aria-pressed="true">🎵 音效開</button>
+      <label><input type="checkbox" id="lowperf"> 低效能模式</label>
+    </div>
+    <div class="tools">
+      <button id="rulesbtn">規則</button>
+      <button id="notesbtn">版本說明</button>
+      <button id="newbtn">重新設定</button>
+    </div>
+    <ol id="log" aria-label="紀錄"></ol>
+  </aside>
+
+</div>
+
+<div id="mask" hidden>
+  <div class="maskcard">
+    <div class="pawbig">🐾</div>
+    <h2 id="masktitle">請交給下一位</h2>
+    <p>其他人請別看螢幕。確認是本人後再顯示手牌。</p>
+    <button id="maskgo" class="big">我是本人，顯示手牌</button>
+  </div>
+</div>
+
+<dialog id="setup">
+  <form method="dialog" id="setupform">
+    <h2>🐾 汪汪出牌 3D</h2>
+    <p class="sub">四隻狗狗各拿 7 張，同色或同數字／同圖案就能出牌，先出完的贏！剩 1 張時要按「汪！」，沒喊會被抓包罰抽 2 張。</p>
+    <fieldset>
+      <legend>真人人數（其餘由電腦狗狗補位）</legend>
+      <label><input type="radio" name="humans" value="1" checked> 1 人（對 3 隻電腦）</label>
+      <label><input type="radio" name="humans" value="2"> 2 人同機</label>
+      <label><input type="radio" name="humans" value="3"> 3 人同機</label>
+      <label><input type="radio" name="humans" value="4"> 4 人同機</label>
+    </fieldset>
+    <div id="nameinputs"></div>
+    <fieldset id="dogpick">
+      <legend>狗狗造型（每個座位都可以選）</legend>
+      <div id="dogrows"></div>
+      <p class="note">「3D 小狗」是原本的模型；其他是照參考圖做的 3D 品種狗（右邊的小圖是參考圖）。</p>
+    </fieldset>
+    <p class="note">同機多人時，換人會出現交棒遮罩；伺服器只把各座位自己的手牌傳給持有該座位通行碼的畫面。</p>
+    <menu><button id="rules2" type="button">看規則</button><button id="startbtn" value="start" class="big">開始遊戲</button></menu>
+  </form>
+</dialog>
+
+<dialog id="rules">
+  <h2>規則（依本組程式）</h2>
+  <ol>
+    <li>四人各發 7 張，翻開一張<b>數字牌</b>當起始牌，由座位 1 先出，預設順時針。</li>
+    <li>出牌：與目前顏色相同，或與上一張數字／圖案相同；<b>變色</b>、<b>+4</b> 隨時都能出，出完指定顏色。</li>
+    <li>功能牌：<b>禁止</b>下一位跳過；<b>迴轉</b>方向反轉；<b>+2</b>／<b>+4</b>下一位立刻抽 2／4 張並跳過，<b>不能疊加</b>。</li>
+    <li>可以抽一張；抽到能出的牌可以<b>直接打出</b>或留著，否則回合結束。牌堆用完時把棄牌洗回。</li>
+    <li>出到剩 1 張要按「<b>汪！</b>」。沒喊的話，在<b>下一位行動者出牌或抽牌前</b>，其他人可按「抓包！」，被抓者罰抽 2 張（只罰一次）。電腦至少等 3 秒才行動，時間由伺服器判定。</li>
+    <li>手牌出完就拿到名次（最後一張是功能牌時效果不執行），其他狗繼續打；第 2、3 名也出完後比賽結束，前三名一起上頒獎台。</li>
+  </ol>
+  <h3>操作</h3>
+  <p>直接點桌上自己亮起來的牌就出牌（或 ←→ 選擇、Enter 出牌）；變色／+4 會在桌子中間跳出顏色，點一個（或按 1–4）。點桌子中間的牌堆或「抽一張」（D）抽牌。W 喊汪、C 抓包、V 切換視角、M 音效開關、空白鍵跳過動畫。</p>
+  <form method="dialog"><button class="big">知道了</button></form>
+</dialog>
+
+<dialog id="notes">
+  <h2>版本說明</h2>
+  <p id="notesver"></p>
+  <p>本作改編自本組期中作品（原組名記於 README）；網頁版使用中性名稱「汪汪出牌」，卡面、狗狗與場景全部原創程序化產生，與任何市售卡牌遊戲無關。下列為來源未定稿、目前暫採的設定：</p>
+  <table id="notestable"><thead><tr><th>項目</th><th>暫採</th><th>依據</th></tr></thead><tbody></tbody></table>
+  <form method="dialog"><button class="big">關閉</button></form>
+</dialog>
+
+<dialog id="result">
+  <h2 id="resulttitle">結算</h2>
+  <ol id="ranking"></ol>
+  <p class="note">名次：依出完牌的順序（第 1 名出完後其他狗繼續打，直到第 2、3 名也出完）；沒出完的依剩餘張數。</p>
+  <menu><button id="againbtn" class="big">再來一局</button><button id="viewbtn" type="button">看看桌面</button><button id="setup2" type="button">重新設定</button></menu>
+</dialog>
+
+<script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
